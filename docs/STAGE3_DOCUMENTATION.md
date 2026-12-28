@@ -148,7 +148,31 @@ Live execution in Swagger UI (`GET /api/v1/media` returning HTTP `200`):
 
 ---
 
-### 1.4 Error Handling
+### 1.4 Live CRUD Verification Screenshots (Swagger UI)
+
+All CRUD endpoints and post-delete `404` error handling were executed live in Swagger UI (`/docs`):
+
+**Create (`POST /api/v1/media` → `201 Created`):**
+![Create Media Item — 201 Created](screenshots/swagger_post_create.png)
+
+**Read One (`GET /api/v1/media/7` → `200 OK`):**
+![Get Media Item by ID — 200 OK](screenshots/swagger_get_by_id.png)
+
+**Full Update (`PUT /api/v1/media/7` → `200 OK`):**
+![Replace Media Item with PUT — 200 OK](screenshots/swagger_put_replace.png)
+
+**Partial Update (`PATCH /api/v1/media/7` → `200 OK`):**
+![Partial Update Media Item with PATCH — 200 OK](screenshots/swagger_patch_update.png)
+
+**Delete (`DELETE /api/v1/media/7` → `200 OK`):**
+![Delete Media Item — 200 OK](screenshots/swagger_delete_media.png)
+
+**Post-Delete Verification (`GET /api/v1/media/7` → `404 Not Found`):**
+![Verify Deleted Item Returns 404 Not Found](screenshots/swagger_error_404.png)
+
+---
+
+### 1.5 Error Handling
 
 All `4xx` responses use a single standardized JSON envelope under `"error"` (`app/main.py`):
 

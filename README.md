@@ -288,7 +288,29 @@ curl -X DELETE http://127.0.0.1:8000/api/v1/media/1
 }
 ```
 
-#### 3.1.4 Error Handling Contract
+#### 3.1.4 Live CRUD Verification Screenshots (Swagger UI)
+
+Every CRUD operation and post-delete `404` check was executed live against SQLite in Swagger UI (`/docs`):
+
+**1. Create (`POST /api/v1/media` → `201 Created`):**
+![Create Media Item — 201 Created](docs/screenshots/swagger_post_create.png)
+
+**2. Read One (`GET /api/v1/media/7` → `200 OK`):**
+![Get Media Item by ID — 200 OK](docs/screenshots/swagger_get_by_id.png)
+
+**3. Full Update (`PUT /api/v1/media/7` → `200 OK`):**
+![Replace Media Item with PUT — 200 OK](docs/screenshots/swagger_put_replace.png)
+
+**4. Partial Update (`PATCH /api/v1/media/7` → `200 OK`):**
+![Partial Update Media Item with PATCH — 200 OK](docs/screenshots/swagger_patch_update.png)
+
+**5. Delete (`DELETE /api/v1/media/7` → `200 OK`):**
+![Delete Media Item — 200 OK](docs/screenshots/swagger_delete_media.png)
+
+**6. Post-Delete Verification (`GET /api/v1/media/7` → `404 Not Found`):**
+![Verify Deleted Item Returns 404 Not Found](docs/screenshots/swagger_error_404.png)
+
+#### 3.1.5 Error Handling Contract
 
 Every error returns a consistent JSON envelope under `"error"`:
 
