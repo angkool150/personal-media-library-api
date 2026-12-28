@@ -55,10 +55,12 @@ personal-media-library-api/
 │   ├── repository.py        # Parameterized SQLite CRUD query functions
 │   └── routes.py            # Versioned REST endpoints under /api/v1
 ├── docs/
-│   ├── STAGE1_SCOPING.md    # Stage 1 ideation, problem scope, fields, and endpoint checklist
-│   ├── API_REFERENCE.md     # Human-readable endpoint, payload, and error contract reference
-│   ├── openapi.json         # Exported OpenAPI 3.1 specification (JSON)
-│   └── openapi.yaml         # Exported OpenAPI 3.1 specification (YAML)
+│   ├── STAGE1_SCOPING.md         # Stage 1 ideation, problem scope, fields, and endpoint checklist
+│   ├── STAGE3_DOCUMENTATION.md   # Combined Stage 3 Technical Reference, User Guide, and Swagger screenshots
+│   ├── API_REFERENCE.md          # Human-readable endpoint, payload, and error contract reference
+│   ├── openapi.json              # Exported OpenAPI 3.1 specification (JSON)
+│   ├── openapi.yaml              # Exported OpenAPI 3.1 specification (YAML)
+│   └── screenshots/              # Swagger UI screenshots embedded in Stage 3 documentation
 ├── scripts/
 │   ├── export_openapi.py    # Regenerates docs/openapi.json and docs/openapi.yaml from app code
 │   └── seed_db.py           # Populates 5 sample movies, books, and games into SQLite
@@ -123,6 +125,7 @@ The server starts at **`http://127.0.0.1:8000`**. The SQLite database (`data/med
 - **Live OpenAPI JSON:** `http://127.0.0.1:8000/openapi.json`
 - **Offline OpenAPI files:** [`docs/openapi.json`](docs/openapi.json) and [`docs/openapi.yaml`](docs/openapi.yaml)
 - **Quick Reference Guide:** [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)
+- **Stage 3 Combined Documentation (with Swagger UI Screenshots):** [`docs/STAGE3_DOCUMENTATION.md`](docs/STAGE3_DOCUMENTATION.md)
 
 ### Step 6: Run the Unit Test Suite
 
