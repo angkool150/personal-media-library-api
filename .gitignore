@@ -1,0 +1,22 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local SQLite database files
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# Environment & OS files
+.env
+.DS_Store
+Thumbs.db
+
+# IDE / extension runtime files
+.github/modernize/

@@ -1,0 +1,1269 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Personal Media Library API",
+    "description": "A RESTful API for managing a personal collection of **movies**, **books**, and **games**. Supports full CRUD operations, progress tracking, personal ratings (1–10), keyword search, and consistent JSON error handling backed by SQLite.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "API landing metadata",
+        "description": "Provides quick links to interactive Swagger documentation and the primary `/api/v1/media` endpoint.",
+        "operationId": "read_root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Read Root  Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health check",
+        "description": "Verify that the Personal Media Library API server is running and responsive.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Create a new media item",
+        "description": "Add a new movie, book, or game to your personal library. Required fields are `title`, `media_type`, and `creator`.",
+        "operationId": "create_media_item_api_v1_media_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — invalid JSON body, missing required fields, or invalid parameters.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request payload or parameters.",
+                    "details": [
+                      {
+                        "field": "rating",
+                        "issue": "Input should be less than or equal to 10"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "List all media items",
+        "description": "Retrieve all media items in your personal library. Optionally filter by `media_type`, `status`, `genre`, `min_rating`, or keyword `search`.",
+        "operationId": "list_media_items_api_v1_media_get",
+        "parameters": [
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by media category (`movie`, `book`, or `game`).",
+              "title": "Media Type"
+            },
+            "description": "Filter by media category (`movie`, `book`, or `game`)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MediaStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by progress status (`planned`, `in_progress`, `completed`, or `dropped`).",
+              "title": "Status"
+            },
+            "description": "Filter by progress status (`planned`, `in_progress`, `completed`, or `dropped`)."
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by exact genre name (case-insensitive).",
+              "title": "Genre"
+            },
+            "description": "Filter by exact genre name (case-insensitive)."
+          },
+          {
+            "name": "min_rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 10,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter items with a rating greater than or equal to this value (1–10).",
+              "title": "Min Rating"
+            },
+            "description": "Filter items with a rating greater than or equal to this value (1–10)."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive keyword search across title, creator, and notes.",
+              "title": "Search"
+            },
+            "description": "Case-insensitive keyword search across title, creator, and notes."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — invalid query filter value (e.g., unsupported enum or out-of-range rating).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request payload or parameters.",
+                    "details": [
+                      {
+                        "field": "min_rating",
+                        "issue": "Input should be less than or equal to 10"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{media_id}": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Get a single media item by ID",
+        "description": "Fetch full details for one movie, book, or game using its numeric `media_id`.",
+        "operationId": "get_media_item_api_v1_media__media_id__get",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Positive integer ID of the media item.",
+              "title": "Media Id"
+            },
+            "description": "Positive integer ID of the media item."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — `media_id` must be a positive integer (>= 1).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request payload or parameters.",
+                    "details": [
+                      {
+                        "field": "media_id",
+                        "issue": "Input should be greater than or equal to 1"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — no media item exists with the specified ID.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Media item with id 999 was not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Replace an existing media item",
+        "description": "Perform a full update of an existing media item. All required fields (`title`, `media_type`, `creator`) must be provided; omitted optional fields reset to defaults.",
+        "operationId": "update_media_item_api_v1_media__media_id__put",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Positive integer ID of the media item.",
+              "title": "Media Id"
+            },
+            "description": "Positive integer ID of the media item."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — invalid JSON body, missing required fields, or invalid parameters.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request payload or parameters.",
+                    "details": [
+                      {
+                        "field": "rating",
+                        "issue": "Input should be less than or equal to 10"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — no media item exists with the specified ID.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Media item with id 999 was not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Partially update a media item",
+        "description": "Update one or more fields (such as `status`, `rating`, or `notes`) without resending the entire resource. Rejects empty payloads and null values on required fields.",
+        "operationId": "patch_media_item_api_v1_media__media_id__patch",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Positive integer ID of the media item.",
+              "title": "Media Id"
+            },
+            "description": "Positive integer ID of the media item."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — invalid JSON body, missing required fields, or invalid parameters.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request payload or parameters.",
+                    "details": [
+                      {
+                        "field": "rating",
+                        "issue": "Input should be less than or equal to 10"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — no media item exists with the specified ID.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Media item with id 999 was not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Delete a media item",
+        "description": "Permanently remove a media item from your personal library by its `media_id`.",
+        "operationId": "delete_media_item_api_v1_media__media_id__delete",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Positive integer ID of the media item.",
+              "title": "Media Id"
+            },
+            "description": "Positive integer ID of the media item."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — `media_id` must be a positive integer (>= 1).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Invalid request payload or parameters.",
+                    "details": [
+                      {
+                        "field": "media_id",
+                        "issue": "Input should be greater than or equal to 1"
+                      }
+                    ]
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — no media item exists with the specified ID.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Media item with id 999 was not found."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DeleteResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "examples": [
+              "Media item deleted successfully."
+            ]
+          },
+          "deleted_id": {
+            "type": "integer",
+            "title": "Deleted Id",
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "deleted_id"
+        ],
+        "title": "DeleteResponse",
+        "description": "Confirmation payload returned after deleting a media item."
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Machine-readable error code.",
+            "examples": [
+              "VALIDATION_ERROR"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Summary describing what went wrong.",
+            "examples": [
+              "Invalid request payload or parameters."
+            ]
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details",
+            "description": "Optional list of field-specific validation issues."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "description": "Structured error object returned for all 4xx and 5xx API responses."
+      },
+      "ErrorDetail": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Field or parameter location that failed validation.",
+            "examples": [
+              "rating"
+            ]
+          },
+          "issue": {
+            "type": "string",
+            "title": "Issue",
+            "description": "Human-readable explanation of the validation error.",
+            "examples": [
+              "Input should be less than or equal to 10"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "issue"
+        ],
+        "title": "ErrorDetail",
+        "description": "Field-level validation failure detail."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "description": "Top-level error envelope returned consistently across all endpoints."
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ok"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "examples": [
+              "Personal Media Library API"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "examples": [
+              "1.0.0"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "title": "HealthResponse",
+        "description": "Service liveness payload returned by GET /api/v1/health."
+      },
+      "MediaCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Title of the movie, book, or game.",
+            "examples": [
+              "Dune"
+            ]
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType",
+            "description": "Category of the item: 'movie', 'book', or 'game'.",
+            "examples": [
+              "book"
+            ]
+          },
+          "creator": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Creator",
+            "description": "Primary creator — author (book), director (movie), or studio (game).",
+            "examples": [
+              "Frank Herbert"
+            ]
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Year",
+            "description": "Four-digit publication or release year (1000–2100).",
+            "examples": [
+              1965
+            ]
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre",
+            "description": "Primary genre or category label.",
+            "examples": [
+              "Science Fiction"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/MediaStatus",
+            "description": "Current consumption status: 'planned', 'in_progress', 'completed', or 'dropped'.",
+            "default": "planned",
+            "examples": [
+              "completed"
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "Personal score from 1 (lowest) to 10 (highest), or null if unrated.",
+            "examples": [
+              9
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Optional personal review, thoughts, or bookmark notes.",
+            "examples": [
+              "Masterpiece world-building and politics."
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "media_type",
+          "creator"
+        ],
+        "title": "MediaCreate",
+        "description": "Request payload for creating a new media item (POST /api/v1/media).",
+        "example": {
+          "creator": "Frank Herbert",
+          "genre": "Science Fiction",
+          "media_type": "book",
+          "notes": "Masterpiece world-building and politics.",
+          "rating": 9,
+          "release_year": 1965,
+          "status": "completed",
+          "title": "Dune"
+        }
+      },
+      "MediaListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Number of matching items returned.",
+            "examples": [
+              2
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaResponse"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "List of matching media items."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "MediaListResponse",
+        "description": "Collection envelope returned when listing media items."
+      },
+      "MediaPatch": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "media_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator"
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Year"
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MediaPatch",
+        "description": "Request payload for partially updating specific fields (PATCH /api/v1/media/{media_id}).",
+        "example": {
+          "notes": "Finished on a weekend — highly recommended.",
+          "rating": 10,
+          "status": "completed"
+        }
+      },
+      "MediaResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Title of the movie, book, or game.",
+            "examples": [
+              "Dune"
+            ]
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType",
+            "description": "Category of the item: 'movie', 'book', or 'game'.",
+            "examples": [
+              "book"
+            ]
+          },
+          "creator": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Creator",
+            "description": "Primary creator — author (book), director (movie), or studio (game).",
+            "examples": [
+              "Frank Herbert"
+            ]
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Year",
+            "description": "Four-digit publication or release year (1000–2100).",
+            "examples": [
+              1965
+            ]
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre",
+            "description": "Primary genre or category label.",
+            "examples": [
+              "Science Fiction"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/MediaStatus",
+            "description": "Current consumption status: 'planned', 'in_progress', 'completed', or 'dropped'.",
+            "default": "planned",
+            "examples": [
+              "completed"
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "Personal score from 1 (lowest) to 10 (highest), or null if unrated.",
+            "examples": [
+              9
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Optional personal review, thoughts, or bookmark notes.",
+            "examples": [
+              "Masterpiece world-building and politics."
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Unique numeric identifier assigned by the database.",
+            "examples": [
+              1
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "UTC ISO-8601 timestamp when the item was created.",
+            "examples": [
+              "2026-12-28T06:00:00Z"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "UTC ISO-8601 timestamp when the item was last modified.",
+            "examples": [
+              "2026-12-28T06:00:00Z"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "media_type",
+          "creator",
+          "id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MediaResponse",
+        "description": "Representation of a persisted media item returned by the API.",
+        "example": {
+          "created_at": "2026-12-28T06:00:00Z",
+          "creator": "Frank Herbert",
+          "genre": "Science Fiction",
+          "id": 1,
+          "media_type": "book",
+          "notes": "Masterpiece world-building and politics.",
+          "rating": 9,
+          "release_year": 1965,
+          "status": "completed",
+          "title": "Dune",
+          "updated_at": "2026-12-28T06:00:00Z"
+        }
+      },
+      "MediaStatus": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "in_progress",
+          "completed",
+          "dropped"
+        ],
+        "title": "MediaStatus",
+        "description": "Progress tracking states for a media item."
+      },
+      "MediaType": {
+        "type": "string",
+        "enum": [
+          "movie",
+          "book",
+          "game"
+        ],
+        "title": "MediaType",
+        "description": "Supported categories of media stored in the personal library."
+      },
+      "MediaUpdate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Title of the movie, book, or game.",
+            "examples": [
+              "Dune"
+            ]
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType",
+            "description": "Category of the item: 'movie', 'book', or 'game'.",
+            "examples": [
+              "book"
+            ]
+          },
+          "creator": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Creator",
+            "description": "Primary creator — author (book), director (movie), or studio (game).",
+            "examples": [
+              "Frank Herbert"
+            ]
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Year",
+            "description": "Four-digit publication or release year (1000–2100).",
+            "examples": [
+              1965
+            ]
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre",
+            "description": "Primary genre or category label.",
+            "examples": [
+              "Science Fiction"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/MediaStatus",
+            "description": "Current consumption status: 'planned', 'in_progress', 'completed', or 'dropped'.",
+            "default": "planned",
+            "examples": [
+              "completed"
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating",
+            "description": "Personal score from 1 (lowest) to 10 (highest), or null if unrated.",
+            "examples": [
+              9
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Optional personal review, thoughts, or bookmark notes.",
+            "examples": [
+              "Masterpiece world-building and politics."
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "media_type",
+          "creator"
+        ],
+        "title": "MediaUpdate",
+        "description": "Request payload for fully replacing an existing media item (PUT /api/v1/media/{media_id}).",
+        "example": {
+          "creator": "Denis Villeneuve",
+          "genre": "Science Fiction",
+          "media_type": "movie",
+          "notes": "Stunning cinematography and score.",
+          "rating": 10,
+          "release_year": 2021,
+          "status": "completed",
+          "title": "Dune: Part One"
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Media",
+      "description": "Create, read, filter, update, and delete movies, books, and games."
+    },
+    {
+      "name": "System",
+      "description": "Service metadata and health check endpoints."
+    }
+  ]
+}
